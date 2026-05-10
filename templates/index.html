@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 招标管理系统{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="fas fa-chart-line"></i> 数据概览</h2>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card card-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">招标总数</h6>
+                        <h3>{{ total_count }}</h3>
+                    </div>
+                    <div class="text-primary">
+                        <i class="fas fa-file-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">新增招标</h6>
+                        <h3>{{ new_count }}</h3>
+                    </div>
+                    <div class="text-success">
+                        <i class="fas fa-plus-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">本周新增</h6>
+                        <h3>{{ week_new }}</h3>
+                    </div>
+                    <div class="text-warning">
+                        <i class="fas fa-calendar-week fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stat">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">我的关注</h6>
+                        <h3>{{ followed_count }}</h3>
+                    </div>
+                    <div class="text-info">
+                        <i class="fas fa-star fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-bolt"></i> 快捷操作
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('bid.list_bids') }}" class="btn btn-primary">
+                    <i class="fas fa-list"></i> 查看全部招标
+                </a>
+                <a href="{{ url_for('spider.panel') }}" class="btn btn-success">
+                    <i class="fas fa-play"></i> 启动爬虫
+                </a>
+                <a href="{{ url_for('bid.export') }}" class="btn btn-info">
+                    <i class="fas fa-download"></i> 导出数据
+                </a>
+                <a href="{{ url_for('keyword.list_keywords') }}" class="btn btn-secondary">
+                    <i class="fas fa-tags"></i> 管理关键词
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 近期招标 & 数据源统计 -->
+<div class="row">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-clock"></i> 最新招标
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>标题</th>
+                            <th>地区</th>
+                            <th>发布日期</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bid in recent_bids %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('bid.detail', bid_id=bid.id) }}">{{ bid.title[:30] }}...</a>
+                            </td>
+                            <td>{{ bid.region or '-' }}</td>
+                            <td>{{ bid.publish_date or '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">暂无数据</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-pie"></i> 来源统计
+            </div>
+            <div class="card-body">
+                {% for stat in source_stats %}
+                <div class="d-flex justify-content-between mb-2">
+                    <span>{{ stat[0] or '未知' }}</span>
+                    <span class="badge bg-primary">{{ stat[1] }}</span>
+                </div>
+                {% else %}
+                <p class="text-muted">暂无统计数据</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

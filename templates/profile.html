@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}个人设置{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="fas fa-user-cog"></i> 个人设置</h2>
+
+<div class="card" style="max-width:500px">
+    <div class="card-header">
+        个人信息
+    </div>
+    <div class="card-body">
+        <table class="table table-borderless">
+            <tr>
+                <th width="120">用户名</th>
+                <td>{{ current_user.username }}</td>
+            </tr>
+            <tr>
+                <th>姓名</th>
+                <td>{{ current_user.real_name or '-' }}</td>
+            </tr>
+            <tr>
+                <th>邮箱</th>
+                <td>{{ current_user.email or '-' }}</td>
+            </tr>
+            <tr>
+                <th>手机</th>
+                <td>{{ current_user.phone or '-' }}</td>
+            </tr>
+            <tr>
+                <th>角色</th>
+                <td><span class="badge bg-primary">{{ current_user.role }}</span></td>
+            </tr>
+            <tr>
+                <th>注册时间</th>
+                <td>{{ current_user.created_at.strftime('%Y-%m-%d') if current_user.created_at else '-' }}</td>
+            </tr>
+        </table>
+    </div>
+</div>
+{% endblock %}

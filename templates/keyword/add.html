@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}添加关键词{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="fas fa-plus"></i> 添加关键词</h2>
+
+<div class="card" style="max-width:600px">
+    <div class="card-body">
+        <form method="POST" id="keywordForm">
+            <div class="mb-3">
+                <label class="form-label">关键词</label>
+                <input type="text" name="word" class="form-control" required autofocus>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">类型</label>
+                <select name="word_type" class="form-select">
+                    <option value="include">包含词（匹配招标标题）</option>
+                    <option value="exclude">排除词（过滤无关信息）</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">优先级</label>
+                <select name="priority" class="form-select">
+                    <option value="1">高</option>
+                    <option value="2" selected>中</option>
+                    <option value="3">低</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">备注</label>
+                <input type="text" name="remark" class="form-control" placeholder="可选">
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> 保存
+            </button>
+            <a href="{{ url_for('keyword.list_keywords') }}" class="btn btn-secondary">取消</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

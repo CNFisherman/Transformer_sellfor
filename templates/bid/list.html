@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}招标列表{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-list"></i> 招标列表</h2>
+    <div>
+        <a href="{{ url_for('bid.export') }}?keyword={{ keyword }}" class="btn btn-outline-primary">
+            <i class="fas fa-download"></i> 导出
+        </a>
+        <a href="{{ url_for('spider.run_all_spiders') }}" class="btn btn-success" onclick="return confirm('确定启动所有爬虫？')">
+            <i class="fas fa-play"></i> 刷新数据
+        </a>
+    </div>
+</div>
+
+<!-- 筛选表单 -->
+<form method="GET" class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="keyword" class="form-control" placeholder="搜索标题" value="{{ keyword }}">
+            </div>
+            <div class="col-md-2">
+                <select name="source" class="form-select">
+                    <option value="">全部来源</option>
+                    <option value="国家电网" {{ 'selected' if source=='国家电网' }}>国家电网</option>
+                    <option value="南方电网" {{ 'selected' if source=='南方电网' }}>南方电网</option>
+                    <option value="政采云" {{ 'selected' if source=='政采云' }}>政采云</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">全部状态</option>
+                    <option value="new" {{ 'selected' if status=='new' }}>新增</option>
+                    <option value="followed" {{ 'selected' if status=='followed' }}>已关注</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i> 搜索
+                </button>
+            </div>
+            <div class="col-md-2">
+                <a href="{{ url_for('bid.list_bids') }}" class="btn btn-secondary w-100">
+                    <i class="fas fa-redo"></i> 重置
+                </a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- 数据表格 -->
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th style="width:40%">标题</th>
+                    <th>地区</th>
+                    <th>预算(万)</th>
+                    <th>发布日期</th>
+                    <th>来源</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bid in pagination.items %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('bid.detail', bid_id=bid.id) }}" class="text-decoration-none">
+                            {{ bid.title[:40] }}
+                            {% if bid.title|length > 40 %}...{% endif %}
+                        </a>
+                    </td>
+                    <td>{{ bid.region or '-' }}</td>
+                    <td>{{ bid.bid_amount or '-' }}</td>
+                    <td>{{ bid.publish_date or '-' }}</td>
+                    <td><span class="badge bg-secondary">{{ bid.source_name or '-' }}</span></td>
+                    <td>
+                        {% if bid.status == 'new' %}
+                        <span class="badge badge-new">新增</span>
+                        {% else %}
+                        <span class="badge badge-followed">已关注</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('bid.detail', bid_id=bid.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        <a href="{{ bid.source_url }}" target="_blank" class="btn btn-sm btn-outline-info">
+                            <i class="fas fa-external-link-alt"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        暂无招标信息，<a href="{{ url_for('spider.panel') }}">去启动爬虫</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 分页 -->
+{% if pagination.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% for p in pagination.iter_pages() %}
+        <li class="page-item {{ 'active' if p == pagination.page else '' }}">
+            <a class="page-link" href="{{ url_for('bid.list_bids', page=p, keyword=keyword, source=source, status=status) }}">{{ p or '...' }}</a>
+        </li>
+        {% endfor %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

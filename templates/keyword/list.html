@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}关键词管理{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-tags"></i> 关键词管理</h2>
+    <div>
+        <a href="{{ url_for('keyword.add_keyword') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> 添加关键词
+        </a>
+        <a href="{{ url_for('keyword.batch_import') }}" class="btn btn-success">
+            <i class="fas fa-upload"></i> 批量导入
+        </a>
+    </div>
+</div>
+
+<!-- 筛选 -->
+<div class="card mb-4">
+    <div class="card-body py-2">
+        <div class="btn-group">
+            <a href="{{ url_for('keyword.list_keywords') }}" class="btn {{ 'btn-primary' if not word_type else 'btn-outline-primary' }}">全部</a>
+            <a href="{{ url_for('keyword.list_keywords', type='include') }}" class="btn {{ 'btn-success' if word_type=='include' else 'btn-outline-success' }}">包含词</a>
+            <a href="{{ url_for('keyword.list_keywords', type='exclude') }}" class="btn {{ 'btn-danger' if word_type=='exclude' else 'btn-outline-danger' }}">排除词</a>
+        </div>
+    </div>
+</div>
+
+<!-- 关键词列表 -->
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>关键词</th>
+                    <th>类型</th>
+                    <th>优先级</th>
+                    <th>备注</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for kw in keywords %}
+                <tr>
+                    <td><strong>{{ kw.word }}</strong></td>
+                    <td>
+                        {% if kw.word_type == 'include' %}
+                        <span class="badge bg-success">包含</span>
+                        {% else %}
+                        <span class="badge bg-danger">排除</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ kw.priority }}</td>
+                    <td class="small text-muted">{{ kw.remark or '-' }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if kw.is_active else 'bg-secondary' }}">
+                            {{ '启用' if kw.is_active else '禁用' }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('keyword.edit_keyword', kw_id=kw.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <button onclick="toggleKeyword({{ kw.id }})" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-toggle-on"></i>
+                        </button>
+                        <button onclick="deleteKeyword({{ kw.id }})" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleKeyword(id) {
+    fetch(`/keyword/toggle/${id}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); });
+}
+
+function deleteKeyword(id) {
+    if (!confirm('确定删除？')) return;
+    fetch(`/keyword/delete/${id}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); });
+}
+</script>
+{% endblock %}

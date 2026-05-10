@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}{{ bid.title[:30] }}... - 招标详情{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('bid.list_bids') }}">招标列表</a></li>
+        <li class="breadcrumb-item active">详情</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <!-- 主要信息 -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-file-alt"></i> {{ bid.title }}</h5>
+                <span class="badge {{ 'badge-new' if bid.status=='new' else 'badge-followed' }}">
+                    {{ '新增' if bid.status=='new' else '已关注' }}
+                </span>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th width="120">项目名称</th>
+                        <td>{{ bid.project_name or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>采购单位</th>
+                        <td>{{ bid.buyer or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>招标代理</th>
+                        <td>{{ bid.agent or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>预算金额</th>
+                        <td>
+                            {% if bid.bid_amount %}
+                            <span class="text-success fw-bold">{{ bid.bid_amount }} 万元</span>
+                            {% else %}-
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>地区</th>
+                        <td>{{ bid.region or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>招标类型</th>
+                        <td>{{ bid.bid_type or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>发布日期</th>
+                        <td>{{ bid.publish_date or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>报名截止</th>
+                        <td>{{ bid.deadline_date or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>开标日期</th>
+                        <td>{{ bid.bid_date or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>匹配关键词</th>
+                        <td>
+                            {% if bid.key_words %}
+                            {% for kw in bid.key_words.split(',') %}
+                            <span class="badge bg-primary">{{ kw }}</span>
+                            {% endfor %}
+                            {% else %}-
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 联系方式 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="fas fa-phone-alt"></i> 联系方式
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th width="120">联系人</th>
+                        <td>{{ bid.contact_name or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>联系电话</th>
+                        <td>
+                            {% if bid.contact_phone %}
+                            <a href="tel:{{ bid.contact_phone }}">{{ bid.contact_phone }}</a>
+                            {% else %}-
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>电子邮箱</th>
+                        <td>
+                            {% if bid.contact_email %}
+                            <a href="mailto:{{ bid.contact_email }}">{{ bid.contact_email }}</a>
+                            {% else %}-
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 原始链接 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-link"></i> 原始链接
+            </div>
+            <div class="card-body">
+                {% if bid.source_url %}
+                <a href="{{ bid.source_url }}" target="_blank" class="text-break">{{ bid.source_url }}</a>
+                {% else %}无{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 侧边操作 -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-cog"></i> 操作
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('bid.follow', bid_id=bid.id) }}" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea name="note" class="form-control" rows="3" placeholder="添加备注信息..."></textarea>
+                    </div>
+                    {% if is_followed %}
+                    <button type="submit" class="btn btn-outline-danger w-100">
+                        <i class="fas fa-star"></i> 取消关注
+                    </button>
+                    {% else %}
+                    <button type="submit" class="btn btn-warning w-100">
+                        <i class="fas fa-star"></i> 添加关注
+                    </button>
+                    {% endif %}
+                </form>
+                <hr>
+                <a href="{{ bid.source_url }}" target="_blank" class="btn btn-primary w-100 mb-2">
+                    <i class="fas fa-external-link-alt"></i> 查看原始页面
+                </a>
+                <form action="{{ url_for('bid.delete', bid_id=bid.id) }}" method="POST" onsubmit="return confirm('确定删除？')">
+                    <button type="submit" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-trash"></i> 删除
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 统计信息 -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="fas fa-info-circle"></i> 信息
+            </div>
+            <div class="card-body small">
+                <p class="mb-1"><strong>来源：</strong>{{ bid.source_name or '-' }}</p>
+                <p class="mb-1"><strong>入库时间：</strong>{{ bid.created_at.strftime('%Y-%m-%d %H:%M') if bid.created_at else '-' }}</p>
+                <p class="mb-0"><strong>更新时间：</strong>{{ bid.updated_at.strftime('%Y-%m-%d %H:%M') if bid.updated_at else '-' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

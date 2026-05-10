@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+
+{% block title %}爬虫控制 - Sellfor{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">
+        <i class="fas fa-robot"></i> 爬虫控制面板
+    </h2>
+
+    <!-- 状态卡片 -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center status-card">
+                <div class="card-body">
+                    <h5 class="text-muted">运行状态</h5>
+                    <h3 id="status-text" class="text-secondary">未运行</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center status-card">
+                <div class="card-body">
+                    <h5 class="text-muted">当前进度</h5>
+                    <h3 id="progress-text">0/0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center status-card">
+                <div class="card-body">
+                    <h5 class="text-muted">运行时长</h5>
+                    <h3 id="elapsed-text">0秒</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center status-card">
+                <div class="card-body">
+                    <h5 class="text-muted">日志条数</h5>
+                    <h3 id="log-count">0</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 控制按钮 -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-success btn-lg" id="btn-run-all" onclick="runAllSpiders()">
+                    <i class="fas fa-play"></i> 启动所有爬虫
+                </button>
+                <button type="button" class="btn btn-warning btn-lg" id="btn-stop" onclick="stopSpider()" disabled>
+                    <i class="fas fa-stop"></i> 停止
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-lg" onclick="refreshStatus()">
+                    <i class="fas fa-sync"></i> 刷新状态
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 实时日志 -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-terminal"></i> 实时日志</span>
+            <button class="btn btn-sm btn-outline-light" onclick="clearLogs()">清空日志</button>
+        </div>
+        <div class="card-body p-0">
+            <div id="log-container" class="log-container">
+                <div class="log-placeholder">等待启动爬虫...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据源列表 -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-database"></i> 数据源列表
+        </div>
+        <div class="card-body">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>平台名称</th>
+                        <th>URL</th>
+                        <th>更新间隔</th>
+                        <th>状态</th>
+                        <th>最后运行</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for source in sources %}
+                    <tr>
+                        <td><strong>{{ source.name }}</strong></td>
+                        <td><small class="text-muted">{{ source.base_url }}</small></td>
+                        <td>{{ source.update_interval }}分钟</td>
+                        <td>
+                            {% if source.is_active %}
+                            <span class="badge bg-success">启用</span>
+                            {% else %}
+                            <span class="badge bg-secondary">禁用</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if source.last_run %}
+                            <small class="text-muted">{{ source.last_run.strftime('%Y-%m-%d %H:%M') }}</small>
+                            {% else %}
+                            <small class="text-muted">从未运行</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="runSingleSpider({{ source.id }})">
+                                <i class="fas fa-play"></i> 运行
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">暂无数据源，请先添加</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.status-card .card-body {
+    padding: 1rem;
+}
+.status-card h5 {
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+}
+.status-card h3 {
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.log-container {
+    background: #1a1a2e;
+    color: #eee;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    padding: 15px;
+    min-height: 300px;
+    max-height: 400px;
+    overflow-y: auto;
+    margin: 0;
+}
+
+.log-placeholder {
+    color: #666;
+    text-align: center;
+    padding: 50px;
+}
+
+.log-entry {
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.log-entry:last-child {
+    border-bottom: none;
+}
+
+.log-time {
+    color: #888;
+    margin-right: 10px;
+}
+.log-level {
+    margin-right: 10px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+}
+.log-message {
+    color: #fff;
+}
+
+.log-error .log-level { background: #e74c3c; color: #fff; }
+.log-error .log-message { color: #ff6b6b; }
+.log-success .log-level { background: #27ae60; color: #fff; }
+.log-warning .log-level { background: #f39c12; color: #fff; }
+.log-info .log-level { background: #3498db; color: #fff; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 全局状态
+var isRunning = false;
+var statusTimer = null;
+
+// 初始化
+$(document).ready(function() {
+    refreshStatus();
+    // 每3秒刷新一次状态
+    setInterval(refreshStatus, 3000);
+});
+
+// 刷新状态
+function refreshStatus() {
+    $.ajax({
+        url: '/spider/status',
+        method: 'GET',
+        success: function(data) {
+            updateUI(data);
+        },
+        error: function(err) {
+            console.log('获取状态失败:', err);
+        }
+    });
+}
+
+// 更新UI
+function updateUI(data) {
+    isRunning = data.running;
+    
+    // 状态文字
+    if (data.running) {
+        $('#status-text').text('运行中').removeClass('text-secondary text-success').addClass('text-success');
+        $('#btn-run-all').prop('disabled', true);
+        $('#btn-stop').prop('disabled', false);
+    } else {
+        $('#status-text').text('未运行').removeClass('text-secondary text-success').addClass('text-secondary');
+        $('#btn-run-all').prop('disabled', false);
+        $('#btn-stop').prop('disabled', true);
+    }
+    
+    // 进度
+    if (data.total > 0) {
+        $('#progress-text').text(data.progress + '/' + data.total);
+    } else {
+        $('#progress-text').text('0/0');
+    }
+    
+    // 时长
+    $('#elapsed-text').text(data.elapsed + '秒');
+    
+    // 日志
+    displayLogs(data.logs || []);
+    $('#log-count').text((data.logs || []).length);
+}
+
+// 显示日志
+function displayLogs(logs) {
+    var container = $('#log-container');
+    
+    if (logs.length === 0) {
+        container.html('<div class="log-placeholder">等待启动爬虫...</div>');
+        return;
+    }
+    
+    var html = '';
+    logs.forEach(function(log) {
+        var levelClass = getLogLevelClass(log.level);
+        var time = log.time || '';
+        var msg = escapeHtml(log.message || '');
+        html += '<div class="log-entry ' + levelClass + '">';
+        html += '<span class="log-time">' + time + '</span>';
+        html += '<span class="log-level">[' + (log.level || 'info').toUpperCase() + ']</span>';
+        html += '<span class="log-message">' + msg + '</span>';
+        html += '</div>';
+    });
+    
+    container.html(html);
+    
+    // 滚动到底部
+    container.scrollTop(container[0].scrollHeight);
+}
+
+// 获取日志级别样式
+function getLogLevelClass(level) {
+    switch(level) {
+        case 'error': return 'log-error';
+        case 'success': return 'log-success';
+        case 'warning': return 'log-warning';
+        default: return 'log-info';
+    }
+}
+
+// HTML转义
+function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// 清空日志
+function clearLogs() {
+    $('#log-container').html('<div class="log-placeholder">等待启动爬虫...</div>');
+}
+
+// 运行所有爬虫
+function runAllSpiders() {
+    addLog('info', '正在启动所有爬虫...');
+    
+    $.ajax({
+        url: '/spider/run-all',
+        method: 'POST',
+        success: function(data) {
+            if (data.success) {
+                addLog('info', data.message);
+                isRunning = true;
+                updateUI({running: true, progress: 0, total: 0, logs: [], elapsed: 0});
+                
+                // 开始轮询
+                if (statusTimer) clearInterval(statusTimer);
+                statusTimer = setInterval(refreshStatus, 2000);
+            } else {
+                addLog('error', data.message);
+            }
+        },
+        error: function(err) {
+            addLog('error', '请求失败: ' + (err.responseJSON ? err.responseJSON.message : '网络错误'));
+        }
+    });
+}
+
+// 运行单个爬虫
+function runSingleSpider(sourceId) {
+    addLog('info', '正在启动爬虫...');
+    
+    $.ajax({
+        url: '/spider/run/' + sourceId,
+        method: 'POST',
+        success: function(data) {
+            if (data.success) {
+                addLog('info', data.message);
+                isRunning = true;
+                updateUI({running: true, progress: 0, total: 1, logs: [], elapsed: 0});
+                
+                // 开始轮询
+                if (statusTimer) clearInterval(statusTimer);
+                statusTimer = setInterval(refreshStatus, 2000);
+            } else {
+                addLog('error', data.message);
+            }
+        },
+        error: function(err) {
+            addLog('error', '请求失败: ' + (err.responseJSON ? err.responseJSON.message : '网络错误'));
+        }
+    });
+}
+
+// 停止爬虫
+function stopSpider() {
+    $.ajax({
+        url: '/spider/stop',
+        method: 'POST',
+        success: function() {
+            addLog('warning', '已发送停止信号');
+            if (statusTimer) clearInterval(statusTimer);
+        },
+        error: function() {
+            addLog('error', '请求失败');
+        }
+    });
+}
+
+// 添加日志（前端临时显示）
+function addLog(level, message) {
+    var container = $('#log-container');
+    var levelClass = getLogLevelClass(level);
+    var time = new Date().toLocaleTimeString('zh-CN', {hour12: false});
+    
+    var html = '<div class="log-entry ' + levelClass + '">' +
+        '<span class="log-time">' + time + '</span>' +
+        '<span class="log-level">[' + level.toUpperCase() + ']</span>' +
+        '<span class="log-message">' + escapeHtml(message) + '</span>' +
+        '</div>';
+    
+    // 移除占位符
+    container.find('.log-placeholder').remove();
+    container.append(html);
+    container.scrollTop(container[0].scrollHeight);
+}
+
+// 页面离开时清理
+$(window).on('beforeunload', function() {
+    if (statusTimer) clearInterval(statusTimer);
+});
+</script>
+{% endblock %}

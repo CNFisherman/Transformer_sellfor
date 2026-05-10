@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}关于{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header text-center">
+                <h4><i class="fas fa-bolt text-primary"></i> 变压器招标信息管理系统</h4>
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <tr>
+                        <th>版本</th>
+                        <td>v1.0.0</td>
+                    </tr>
+                    <tr>
+                        <th>技术栈</th>
+                        <td>Flask + SQLite + Bootstrap5</td>
+                    </tr>
+                    <tr>
+                        <th>功能</th>
+                        <td>招标信息抓取、关键词过滤、数据管理</td>
+                    </tr>
+                    <tr>
+                        <th>默认账号</th>
+                        <td>admin / admin123</td>
+                    </tr>
+                </table>
+                <hr>
+                <h5>使用说明</h5>
+                <ol>
+                    <li>在「数据源」中添加要抓取的招标网站</li>
+                    <li>在「关键词」中配置变压器相关关键词</li>
+                    <li>在「爬虫控制」中启动抓取任务</li>
+                    <li>在「招标列表」中查看和管理招标信息</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

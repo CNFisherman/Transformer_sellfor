@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}编辑数据源{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="fas fa-edit"></i> 编辑数据源</h2>
+
+<div class="card" style="max-width:700px">
+    <div class="card-body">
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label">名称</label>
+                <input type="text" name="name" class="form-control" value="{{ source.name }}" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">基础URL</label>
+                <input type="url" name="base_url" class="form-control" value="{{ source.base_url or '' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">搜索页URL</label>
+                <input type="url" name="search_url" class="form-control" value="{{ source.search_url or '' }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">页面类型</label>
+                <select name="page_type" class="form-select">
+                    <option value="html" {{ 'selected' if source.page_type=='html' }}>HTML静态页</option>
+                    <option value="json" {{ 'selected' if source.page_type=='json' }}>JSON接口</option>
+                    <option value="ajax" {{ 'selected' if source.page_type=='ajax' }}>AJAX动态加载</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">请求头（JSON格式）</label>
+                <textarea name="headers" class="form-control" rows="3">{{ source.headers or '{}' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">更新间隔（分钟）</label>
+                <input type="number" name="update_interval" class="form-control" value="{{ source.update_interval }}" min="5">
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> 保存
+            </button>
+            <a href="{{ url_for('source.list_sources') }}" class="btn btn-secondary">取消</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+# 招标信息抓取系统 - 依赖清单
+# Python 3.9+
+
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+SQLAlchemy==2.0.23
+
+# 爬虫相关
+requests==2.31.0
+beautifulsoup4==4.12.2
+lxml==4.9.3
+playwright==1.40.0
+
+# 异步任务
+APScheduler==3.10.4
+
+# 工具库
+python-dotenv==1.0.0
+python-dateutil==2.8.2
+
+# 数据处理
+chardet==1.0.1
+
+# 生产环境
+gunicorn==21.2.0
+
+# Windows环境下playwright需要
+pywin32==306; sys_platform == 'win32'

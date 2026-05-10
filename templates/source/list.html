@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}数据源管理{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-database"></i> 数据源管理</h2>
+    <a href="{{ url_for('source.add_source') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> 添加数据源
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>名称</th>
+                    <th>基础URL</th>
+                    <th>页面类型</th>
+                    <th>更新间隔</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for source in sources %}
+                <tr>
+                    <td><strong>{{ source.name }}</strong></td>
+                    <td class="small text-truncate" style="max-width:200px">{{ source.base_url or '-' }}</td>
+                    <td>{{ source.page_type }}</td>
+                    <td>{{ source.update_interval }}分钟</td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if source.is_active else 'bg-secondary' }}">
+                            {{ '启用' if source.is_active else '禁用' }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('source.edit_source', source_id=source.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <button onclick="toggleSource({{ source.id }})" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-toggle-on"></i>
+                        </button>
+                        <button onclick="deleteSource({{ source.id }})" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        暂无数据源
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleSource(id) {
+    fetch(`/source/toggle/${id}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); });
+}
+
+function deleteSource(id) {
+    if (!confirm('确定删除？')) return;
+    fetch(`/source/delete/${id}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); });
+}
+</script>
+{% endblock %}

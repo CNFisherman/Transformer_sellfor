@@ -1,0 +1,526 @@
+{% extends "base.html" %}
+
+{% block title %}网站解析 - Sellfor{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4">
+        <i class="fas fa-code"></i> 网站解析工具
+    </h2>
+    
+    <div class="alert alert-info">
+        <i class="fas fa-lightbulb"></i>
+        <strong>使用说明：</strong>先在浏览器中访问招标网站，搜索关键词（如"变压器"），复制浏览器地址栏的URL粘贴到下方，系统会自动分析页面结构。
+    </div>
+    
+    <div class="row">
+        <!-- 左侧：URL输入 -->
+        <div class="col-md-5">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-link"></i> 输入网址
+                </div>
+                <div class="card-body">
+                    <form id="analyze-form">
+                        <div class="mb-3">
+                            <label class="form-label">搜索结果页面URL</label>
+                            <input type="url" class="form-control" id="url-input" 
+                                   placeholder="粘贴浏览器地址栏的完整URL">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">关键词（可选，用于过滤）</label>
+                            <input type="text" class="form-control" id="keyword-input" 
+                                   placeholder="如: 变压器, 开关柜">
+                        </div>
+                        <button class="btn btn-primary" type="submit">
+                            <i class="fas fa-search"></i> 分析页面结构
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- 解析配置 -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-sliders-h"></i> 选择器配置（自动检测，可手动调整）
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-secondary">
+                        <small>
+                            <strong>提示：</strong>点击下方检测到的容器，系统会自动填充选择器。
+                        </small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">列表容器选择器</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="container-selector" placeholder="如: div.list, ul.news-list">
+                            <button class="btn btn-outline-secondary" type="button" onclick="testSelector('container')">测试</button>
+                        </div>
+                        <small class="text-muted">选择包含多个招标信息的容器元素</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">标题选择器</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="title-selector" placeholder="如: a.title, h3">
+                            <button class="btn btn-outline-secondary" type="button" onclick="testSelector('title')">测试</button>
+                        </div>
+                        <small class="text-muted">招标标题的元素选择器</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">日期选择器</label>
+                        <input type="text" class="form-control" id="date-selector" placeholder="如: span.date, .time">
+                        <small class="text-muted">发布日期的元素选择器（留空自动检测）</small>
+                    </div>
+                    
+                    <hr>
+                    <button class="btn btn-success" onclick="parseWithConfig()">
+                        <i class="fas fa-play"></i> 解析数据
+                    </button>
+                    <button class="btn btn-outline-primary" onclick="saveAsDataSource()">
+                        <i class="fas fa-save"></i> 保存为数据源
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右侧：分析结果 -->
+        <div class="col-md-7">
+            <!-- 页面信息 -->
+            <div class="card mb-3" id="page-info-card" style="display:none;">
+                <div class="card-header">
+                    <i class="fas fa-file-alt"></i> 页面信息
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>标题：</strong><span id="page-title">-</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>状态：</strong><span id="page-status">-</span>
+                        </div>
+                        <div class="col-md-3">
+                            <strong>大小：</strong><span id="page-size">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 检测到的列表容器 -->
+            <div class="card mb-3" id="containers-card" style="display:none;">
+                <div class="card-header">
+                    <i class="fas fa-list"></i> 检测到的列表容器
+                </div>
+                <div class="card-body">
+                    <p class="text-muted"><small>点击选择一个容器，系统会自动填充选择器</small></p>
+                    <div class="list-group" id="container-list"></div>
+                </div>
+            </div>
+            
+            <!-- 检测到的招标项目 -->
+            <div class="card mb-3" id="keywords-card" style="display:none;">
+                <div class="card-header">
+                    <i class="fas fa-tag"></i> 页面中的关键词
+                </div>
+                <div class="card-body">
+                    <div id="keyword-list"></div>
+                </div>
+            </div>
+            
+            <!-- 解析结果 -->
+            <div class="card mb-3" id="results-card" style="display:none;">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-check-circle"></i> 解析结果</span>
+                    <span class="badge bg-success" id="result-count">0 条</span>
+                </div>
+                <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                    <div id="parse-results"></div>
+                </div>
+            </div>
+            
+            <!-- 错误信息 -->
+            <div class="alert alert-danger" id="error-box" style="display:none;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>错误：</strong><span id="error-message"></span>
+            </div>
+            
+            <!-- 加载中 -->
+            <div class="text-center p-5" id="loading-box" style="display:none;">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">加载中...</span>
+                </div>
+                <p class="mt-3">正在分析页面...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 保存数据源模态框 -->
+<div class="modal fade" id="saveModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-save"></i> 保存为数据源</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">数据源名称</label>
+                    <input type="text" class="form-control" id="source-name" placeholder="如: 招标云-变压器">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">基础URL</label>
+                    <input type="text" class="form-control" id="source-url" readonly>
+                </div>
+                <div class="alert alert-info">
+                    <small>解析规则将自动保存到数据源配置中。</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="confirmSave()">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var currentUrl = '';
+var detectedContainers = [];
+
+// 页面加载完成
+$(document).ready(function() {
+    // 自动分析URL
+    var url = $('#url-input').val();
+    if (url) {
+        analyzeUrl(url);
+    }
+});
+
+// 表单提交
+$('#analyze-form').on('submit', function(e) {
+    e.preventDefault();
+    var url = $('#url-input').val();
+    if (url) {
+        currentUrl = url;
+        analyzeUrl(url);
+    }
+});
+
+// 分析URL
+function analyzeUrl(url) {
+    if (!url) {
+        showError('请输入URL');
+        return;
+    }
+    
+    showLoading(true);
+    hideResults();
+    
+    $.ajax({
+        url: '/parser/api/analyze',
+        method: 'POST',
+        data: { url: url, keyword: $('#keyword-input').val() },
+        success: function(data) {
+            showLoading(false);
+            
+            if (data.success) {
+                displayPageInfo(data);
+                displayContainers(data.list_containers || []);
+                displayKeywords(data.detected_items || []);
+                currentUrl = url;
+            } else {
+                showError(data.message);
+            }
+        },
+        error: function(err) {
+            showLoading(false);
+            showError('请求失败: ' + (err.responseJSON?.message || '网络错误'));
+        }
+    });
+}
+
+// 显示页面信息
+function displayPageInfo(data) {
+    $('#page-info-card').show();
+    $('#page-title').text(data.title || '(无标题)');
+    $('#page-status').html(data.status_code === 200 ? 
+        '<span class="text-success">200 OK</span>' : 
+        '<span class="text-danger">' + data.status_code + '</span>');
+    $('#page-size').text(formatBytes(data.page_size));
+}
+
+// 显示列表容器
+function displayContainers(containers) {
+    var card = $('#containers-card');
+    var list = $('#container-list');
+    
+    detectedContainers = containers;
+    
+    if (containers.length === 0) {
+        card.hide();
+        return;
+    }
+    
+    card.show();
+    list.empty();
+    
+    containers.forEach(function(c, index) {
+        var item = $('<a href="#" class="list-group-item list-group-item-action"></a>');
+        item.html('<strong>' + c.tag + (c.class ? '.' + c.class : '') + '</strong>' +
+                  ' <span class="badge bg-primary">' + c.link_count + '条</span><br>' +
+                  '<small class="text-muted">' + escapeHtml(c.sample_text) + '</small>');
+        
+        item.on('click', function() {
+            selectContainer(c);
+            list.find('.active').removeClass('active');
+            $(this).addClass('active');
+            return false;
+        });
+        
+        list.append(item);
+    });
+}
+
+// 选择容器
+function selectContainer(container) {
+    $('#container-selector').val(container.tag + (container.class ? '.' + container.class : ''));
+    $('#title-selector').val('a');
+    $('#date-selector').val('');
+}
+
+// 显示关键词
+function displayKeywords(items) {
+    var card = $('#keywords-card');
+    var list = $('#keyword-list');
+    
+    if (!items || items.length === 0) {
+        card.hide();
+        return;
+    }
+    
+    card.show();
+    list.empty();
+    
+    var byKeyword = {};
+    items.forEach(function(item) {
+        if (!byKeyword[item.keyword]) {
+            byKeyword[item.keyword] = 0;
+        }
+        byKeyword[item.keyword]++;
+    });
+    
+    for (var kw in byKeyword) {
+        var badge = $('<span class="badge bg-info me-2 mb-2" style="cursor:pointer;padding:8px;"></span>');
+        badge.text(kw + ' (' + byKeyword[kw] + ')');
+        badge.on('click', function() {
+            var current = $('#keyword-input').val();
+            var kw_text = $(this).text().split(' ')[0];
+            if (current) {
+                $('#keyword-input').val(current + ',' + kw_text);
+            } else {
+                $('#keyword-input').val(kw_text);
+            }
+        });
+        list.append(badge);
+    }
+}
+
+// 使用配置解析
+function parseWithConfig() {
+    var url = $('#url-input').val();
+    if (!url) {
+        alert('请先输入网址');
+        return;
+    }
+    
+    var config = {
+        url: url,
+        container_selector: $('#container-selector').val(),
+        title_selector: $('#title-selector').val() || 'a',
+        link_selector: 'a',
+        date_selector: $('#date-selector').val(),
+        keyword: $('#keyword-input').val()
+    };
+    
+    showLoading(true);
+    
+    $.ajax({
+        url: '/parser/api/parse',
+        method: 'POST',
+        data: config,
+        success: function(data) {
+            showLoading(false);
+            
+            if (data.success) {
+                displayResults(data.items);
+            } else {
+                showError(data.message);
+            }
+        },
+        error: function(err) {
+            showLoading(false);
+            showError('解析失败: ' + (err.responseJSON?.message || '网络错误'));
+        }
+    });
+}
+
+// 测试选择器
+function testSelector(type) {
+    var url = $('#url-input').val();
+    if (!url) {
+        alert('请先输入网址');
+        return;
+    }
+    
+    var selector = $('#' + type + '-selector').val();
+    if (!selector) {
+        alert('请先输入选择器');
+        return;
+    }
+    
+    $.ajax({
+        url: '/parser/api/test-selector',
+        method: 'POST',
+        data: { url: url, selector: selector, type: type },
+        success: function(data) {
+            if (data.success) {
+                alert('找到 ' + data.count + ' 个元素');
+            } else {
+                alert('未找到元素');
+            }
+        },
+        error: function() {
+            alert('测试失败');
+        }
+    });
+}
+
+// 显示解析结果
+function displayResults(items) {
+    var card = $('#results-card');
+    var list = $('#parse-results');
+    
+    card.show();
+    list.empty();
+    
+    if (items.length === 0) {
+        list.html('<div class="alert alert-warning">未解析到任何数据，请调整选择器</div>');
+        return;
+    }
+    
+    $('#result-count').text(items.length + ' 条');
+    
+    items.forEach(function(item) {
+        var div = $('<div class="list-group-item mb-2 border rounded"></div>');
+        div.html('<h6 class="mb-1">' + escapeHtml(item.title) + '</h6>' +
+                '<small class="text-muted">日期: ' + (item.publish_date || item.date_text || '未找到') + '</small><br>' +
+                '<a href="' + item.url + '" target="_blank" class="small">' + item.url + '</a>');
+        list.append(div);
+    });
+}
+
+// 保存为数据源
+function saveAsDataSource() {
+    var url = $('#url-input').val();
+    if (!url) {
+        alert('请先输入网址并解析');
+        return;
+    }
+    
+    // 从URL提取网站名
+    try {
+        var urlObj = new URL(url);
+        var siteName = urlObj.hostname.replace('www.', '');
+    } catch(e) {
+        var siteName = '自定义数据源';
+    }
+    
+    $('#source-name').val(siteName);
+    $('#source-url').val(url);
+    
+    var modal = new bootstrap.Modal($('#saveModal')[0]);
+    modal.show();
+}
+
+// 确认保存
+function confirmSave() {
+    var name = $('#source-name').val();
+    var url = $('#source-url').val();
+    var container = $('#container-selector').val();
+    var title = $('#title-selector').val();
+    var date = $('#date-selector').val();
+    var keyword = $('#keyword-input').val();
+    
+    if (!name) {
+        alert('请输入数据源名称');
+        return;
+    }
+    
+    $.ajax({
+        url: '/source/api/add',
+        method: 'POST',
+        data: {
+            name: name,
+            base_url: url,
+            container_selector: container,
+            title_selector: title,
+            date_selector: date,
+            keyword: keyword
+        },
+        success: function(data) {
+            if (data.success) {
+                alert('数据源保存成功！');
+                bootstrap.Modal.getInstance($('#saveModal')[0]).hide();
+            } else {
+                alert('保存失败: ' + data.message);
+            }
+        },
+        error: function() {
+            alert('保存失败');
+        }
+    });
+}
+
+// 显示/隐藏加载
+function showLoading(show) {
+    $('#loading-box').toggle(show);
+}
+
+// 隐藏结果
+function hideResults() {
+    $('#page-info-card').hide();
+    $('#containers-card').hide();
+    $('#keywords-card').hide();
+    $('#results-card').hide();
+    $('#error-box').hide();
+}
+
+// 显示错误
+function showError(message) {
+    $('#error-box').show();
+    $('#error-message').text(message);
+}
+
+// 格式化字节
+function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+// HTML转义
+function escapeHtml(text) {
+    if (!text) return '';
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
+{% endblock %}
